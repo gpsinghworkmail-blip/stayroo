@@ -171,3 +171,4 @@ footer p{max-width:44ch;margin:6px 0 0}
 .faq details p{margin:10px 0 0}
 @media(max-width:560px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pc{padding:12px}.pc .pn{font-size:16px}}
 @media(max-width:640px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*clamp(16px,4vw,36px));padding-left:clamp(16px,4vw,36px);padding-right:clamp(16px,4vw,36px)}.filters>*{flex:none}.filters .sp{display:none}}
+.viewbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:14px 0 0}

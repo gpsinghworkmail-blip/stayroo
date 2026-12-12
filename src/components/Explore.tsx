@@ -17,7 +17,8 @@ export function Explore() {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState("");
   const [f, setF] = useState<Filters>({ q: "", in: "", out: "", g: 1, type: "", max: "", sort: "new", flex: "0", month: "" });
-  const [mapView, setMapView] = useState(false);
+  // How results are shown: list, map, or both. Applies to Stayroo stays and the partner map.
+  const [view, setView] = useState<"list" | "map" | "both">("both");
   const [pinOn, setPinOn] = useState("");
   const set = (p: Partial<Filters>) => setF((o) => ({ ...o, ...p }));
   // The partner map reloads on change, so wait until typing stops.
@@ -66,7 +67,7 @@ export function Explore() {
   const picked = L.find((l) => l.id === pinOn);
   const own = loaded && L.length > 0;
   const firstWin = W && W.length ? W[0] : null, place = f.q.trim() || DEFAULT_PLACE, anyAff = anyTracked();
-  const mW = windows(mf), mapSrc = stay22MapUrl(mf, mW && mW.length ? mW[0] : null);
+  const mW = windows(mf), mapSrc = stay22MapUrl(mf, mW && mW.length ? mW[0] : null, view !== "map");
 
   return (
     <>
@@ -112,9 +113,15 @@ export function Explore() {
             <select aria-label="Sort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
               <option value="new">Newest</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option>
             </select>
-            <div className="seg" role="group" aria-label="View">
-              <button type="button" className="chip" aria-pressed={!mapView} onClick={() => setMapView(false)}>List</button>
-              <button type="button" className="chip" aria-pressed={mapView} onClick={() => setMapView(true)}>Map</button>
+          </div>
+        )}
+        {loaded && (
+          <div className="viewbar">
+            <span className="m">Show results as</span>
+            <div className="seg" role="group" aria-label="Show results as">
+              {([["list", "List"], ["both", "List + map"], ["map", "Map"]] as const).map(([v, t]) => (
+                <button key={v} type="button" className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>
+              ))}
             </div>
           </div>
         )}
@@ -122,9 +129,9 @@ export function Explore() {
         {(!loaded || err) && <div className="count" role="status">{err || "Loading stays..."}</div>}
 
         {own && <>
-          <h2 className="rh">Stayroo stays in {place}</h2>
+          <h2 className="rh">{f.q.trim() ? `Stayroo stays in ${f.q.trim()}` : "Stays from Stayroo hosts"}</h2>
           <div className="count" role="status">{countText}</div>
-          {mapView ? (
+          {view !== "list" && (
             <div className="mapw">
               <Map pins={pins} onPick={setPinOn} fitKey={L.map((l) => l.id).join()} />
               <p className="note">Pins show the price per night. Tap a pin to see the stay.</p>
@@ -133,9 +140,8 @@ export function Explore() {
                 {L.length - pins.length > 0 && <p className="note">{plural(L.length - pins.length, "stay")} {L.length - pins.length === 1 ? "has" : "have"} no map location yet.</p>}
               </div>
             </div>
-          ) : (
-            <div className="grid">{L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}</div>
           )}
+          {view !== "map" && <div className="grid">{L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}</div>}
         </>}
 
         {loaded && (

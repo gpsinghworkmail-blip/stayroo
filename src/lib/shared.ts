@@ -123,10 +123,10 @@ export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
 }
 
 // Live map of real partner stays (Stay22 embed). Null when no Stay22 ID is set.
-export function stay22MapUrl(f: Filters, w: Win | null) {
+export function stay22MapUrl(f: Filters, w: Win | null, showList = true) {
   if (!STAY22_AID) return null;
   const ci = w?.in || f.in, co = w?.out || f.out, t = townAt(f.q.trim() || DEFAULT_PLACE);
-  const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en", listviewexpand: "true" });
+  const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en", listviewexpand: String(showList) });
   if (t) { u.set("lat", String(t.lat)); u.set("lng", String(t.lng)); u.set("zoom", "12"); }
   else { u.set("address", placeFor(f.q)); u.set("zoom", "12"); }
   if (ci && co && nights(ci, co) && future(ci)) { u.set("checkin", ci); u.set("checkout", co); }
