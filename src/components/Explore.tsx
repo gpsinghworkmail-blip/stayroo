@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase/client";
 import { ListingCard } from "./ListingCard";
 import { Map, type Pin } from "./Map";
 import {
-  FIRST_CREDIT, FOUNDING_CLOSE, PARTNERS, anyTracked, stay22MapUrl, REF_CREDIT, TYPES, addDays, dnum, fmtD, fmtTs, isFree, money, nights, num,
+  DEFAULT_PLACE, FIRST_CREDIT, FOUNDING_CLOSE, POPULAR, PARTNERS, anyTracked, stay22MapUrl, REF_CREDIT, TYPES, addDays, dnum, fmtD, fmtTs, isFree, money, nights, num,
   partnerUrl, plural, posOf, today, windows, type Booked, type Filters, type Listing, type Win,
 } from "@/lib/shared";
 
@@ -23,6 +23,12 @@ export function Explore() {
   // The partner map reloads on change, so wait until typing stops.
   const [mf, setMf] = useState(f);
   useEffect(() => { const t = setTimeout(() => setMf(f), 700); return () => clearTimeout(t); }, [f]);
+  // Search applies as you type; the button and place chips jump to the results.
+  const go = (p?: Partial<Filters>) => {
+    const nf = { ...f, ...p };
+    setF(nf); setMf(nf);
+    requestAnimationFrame(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   useEffect(() => {
     const sb = supabase();
@@ -59,7 +65,7 @@ export function Explore() {
   const pins: Pin[] = useMemo(() => L.map((l) => { const p = posOf(l); return p ? { id: l.id, ...p, label: money(l.price), aria: `${l.title}, ${money(l.price)} a night`, on: pinOn === l.id } : null; }).filter(Boolean) as Pin[], [L, pinOn]);
   const picked = L.find((l) => l.id === pinOn);
   const own = loaded && L.length > 0;
-  const firstWin = W && W.length ? W[0] : null, place = f.q || "New South Wales", anyAff = anyTracked();
+  const firstWin = W && W.length ? W[0] : null, place = f.q.trim() || DEFAULT_PLACE, anyAff = anyTracked();
   const mW = windows(mf), mapSrc = stay22MapUrl(mf, mW && mW.length ? mW[0] : null);
 
   return (
@@ -67,7 +73,7 @@ export function Explore() {
       <header className="hero"><div className="w">
         <h1>Stay with local hosts, for less.</h1>
         <p>Anyone can list a home, cabin, flat or spare room. Hosts keep <b className="k">91%</b> and guests pay <b className="k">no booking fee</b>, so the price you see is close to what you pay.</p>
-        <form className="sbar" role="search" onSubmit={(e) => e.preventDefault()}>
+        <form className="sbar" role="search" onSubmit={(e) => { e.preventDefault(); go(); }}>
           <label className="wh">Where<input placeholder="Town, region or type of stay" value={f.q} onChange={(e) => set({ q: e.target.value })} /></label>
           {!wk && <label>Check in<input type="date" min={today()} value={f.in} onChange={(e) => {
             const v = e.target.value; let out = f.out;
@@ -83,6 +89,10 @@ export function Explore() {
           <label>Guests<select value={f.g} onChange={(e) => set({ g: num(e.target.value) || 1 })}>{GUESTS.map((g) => <option key={g}>{g}</option>)}</select></label>
           <button className="btn s">Search</button>
         </form>
+        <div className="popular" aria-label="Popular places">
+          <span>Popular:</span>
+          {POPULAR.map((p) => <button key={p} type="button" className="pchip" aria-pressed={place === p} onClick={() => go({ q: p })}>{p}</button>)}
+        </div>
         <div className="promo">
           <Link href="/rewards"><b>${FIRST_CREDIT} off your first stay</b>Applied automatically when you send your first booking request.</Link>
           <Link href="/host"><b>Founding hosts pay just 7%</b>List before {fmtTs(FOUNDING_CLOSE)} and pay 7% instead of 9% for your first 6 months.</Link>
@@ -90,7 +100,7 @@ export function Explore() {
         </div>
       </div></header>
 
-      <div className="w">
+      <div className="w" id="results">
         {all.length > 0 && (
           <div className="filters">
             <button className="chip" aria-pressed={!f.type} onClick={() => set({ type: "" })}>All stays</button>
@@ -152,10 +162,21 @@ export function Explore() {
         )}
       </div>
 
-      <div className="why"><div className="w g">
+      <div className="why"><div className="w">
+        <h2>Why book with Stayroo</h2>
+        <div className="g">
         <div><b className="k">9%</b><h3>Host commission</h3><p>Hosts keep 91% of every booking. That leaves room to price lower than on big booking sites.</p></div>
         <div><b className="k">$0</b><h3>Guest booking fee</h3><p>No service fee added at checkout. Nightly rate plus the host&apos;s cleaning fee, nothing else.</p></div>
         <div><b className="k">5 min</b><h3>To list a place</h3><p>Add photos, a price and what you offer. Requests come to you and you accept the ones that suit.</p></div>
+        </div>
+        <div className="how">
+          <h3>How booking works</h3>
+          <ol>
+            <li><b>Stays from local hosts</b> are booked on Stayroo. Send a free request, the host accepts or declines, and you can follow it in Trips.</li>
+            <li><b>Partner stays</b> are marked with the partner&apos;s name. You book, pay and get support on that partner&apos;s website.</li>
+            <li><b>Questions?</b> See <Link href="/help">Help</Link> or write to us any time.</li>
+          </ol>
+        </div>
       </div></div>
     </>
   );

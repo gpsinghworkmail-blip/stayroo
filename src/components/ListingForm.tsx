@@ -53,8 +53,20 @@ export function ListingForm({ id }: { id?: string }) {
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   if (ready && !user) {
-    return <section className="v"><div className="w"><h1>List your place</h1><p>Sign in first so guests can reach you and you can manage requests.</p>
-      <Link className="btn s" href={"/login?next=" + encodeURIComponent(id ? `/edit/${id}` : "/host")}>Sign in or create an account</Link></div></section>;
+    const signIn = <Link className="btn s" href={"/login?next=" + encodeURIComponent(id ? `/edit/${id}` : "/host")}>Sign in to start listing</Link>;
+    if (id) return <section className="v"><div className="w"><h1>Edit listing</h1><p>Sign in to edit your listing.</p>{signIn}</div></section>;
+    const open = Date.now() < FOUNDING_CLOSE, pc = (n: number) => Math.round(n * 100) + "%";
+    return <section className="v"><div className="w">
+      <h1>Host on Stayroo and keep {pc(1 - FEE)}</h1>
+      <p>List a home, cabin, granny flat, spare room or motel room. Listing is free, and guests pay no booking fee, so your price stays competitive.</p>
+      {signIn}
+      <div className="rw">
+        <div><span className="big">{pc(FEE)}</span><h3>Simple commission</h3><p>Only on confirmed bookings. No listing fee and no monthly fee.</p></div>
+        <div><span className="big">{open ? pc(FOUNDING_FEE) : "You"}</span><h3>{open ? "Founding host offer" : "You decide"}</h3>
+          <p>{open ? `List before ${fmtTs(FOUNDING_CLOSE)} and pay ${pc(FOUNDING_FEE)} for your first 6 months, with a Founding host badge.` : "Accept only the requests that suit you."}</p></div>
+        <div><span className="big">3 steps</span><h3>How it works</h3><p>Add photos, a price and what you offer. Guests send requests. You accept or decline from Hosting.</p></div>
+      </div>
+    </div></section>;
   }
   if (id && !loading && !orig) return <section className="v"><div className="w"><p>You can only edit your own listings.</p><Link className="btn g" href="/hosting">Back to hosting</Link></div></section>;
   if (!ready || loading) return <section className="v"><div className="w"><p>Loading...</p></div></section>;

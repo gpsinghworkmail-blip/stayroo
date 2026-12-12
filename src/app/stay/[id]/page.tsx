@@ -18,7 +18,7 @@ const getListing = cache(async (id: string) => {
     sb.from("profiles").select("name").eq("id", l.host_id).maybeSingle(),
     sb.rpc("booked_dates"),
   ]);
-  return { l, hostName: (host?.name as string) || "A local host", booked: ((booked as Booked[]) || []).filter((b) => b.listing_id === l.id) };
+  return { l, hostName: (host?.name as string) || "a local host", booked: ((booked as Booked[]) || []).filter((b) => b.listing_id === l.id) };
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

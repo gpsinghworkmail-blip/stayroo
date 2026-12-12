@@ -76,7 +76,7 @@ export function BookingBox({ l, booked }: { l: Listing; booked: Booked[] }) {
         <div className={"msg " + (msg ? (msg.ok ? "good" : "bad") : "")} role="status">
           {msg?.t}{msg?.link && <> Track it in <Link href="/trips">Trips</Link>.</>}
         </div>
-        <p className="note">You won&apos;t be charged now. The host has 24 hours to accept. Online payment is coming soon.</p>
+        <p className="note">Sending a request is free and nothing is charged on Stayroo. The host accepts or declines, and you&apos;ll see the answer in Trips.</p>
       </form>
     </aside>
   );

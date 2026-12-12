@@ -7,6 +7,11 @@ export const FOUNDING_MS = 182 * 864e5;
 export const FIRST_CREDIT = 50;
 export const REF_CREDIT = 25;
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "";
+// Where guests and hosts can write to us. Set NEXT_PUBLIC_CONTACT_EMAIL in Vercel to change it.
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@stayroo.com.au";
+// Shown before anyone types a place. A whole-state search returns no partner results, so start on a real town.
+export const DEFAULT_PLACE = "Sydney";
+export const POPULAR = ["Sydney", "Byron Bay", "Katoomba", "Port Macquarie", "Mudgee", "Jindabyne", "Kiama", "Orange"];
 
 export type Listing = {
   id: string; host_id: string; title: string; type: string; city: string; region: string;
@@ -100,7 +105,7 @@ export const PARTNERS: Partner[] = [
 ];
 export const anyTracked = () => PARTNERS.some((p) => p.tracked());
 
-const placeFor = (q: string) => (q.trim() ? q.trim() + ", Australia" : "New South Wales, Australia");
+const placeFor = (q: string) => (q.trim() || DEFAULT_PLACE) + ", Australia";
 const future = (s: string) => !!s && dnum(s)! >= dnum(today())!;
 
 export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
@@ -112,7 +117,7 @@ export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
   }
   let u = p.url;
   if (!dated) u = u.replace(/[?&][A-Za-z]+=\{in\}/, "").replace(/[?&][A-Za-z]+=\{out\}/, "");
-  u = u.replace("{q}", encodeURIComponent(f.q || "New South Wales")).replace("{in}", ci).replace("{out}", co).replace("{g}", String(f.g));
+  u = u.replace("{q}", encodeURIComponent(f.q.trim() || DEFAULT_PLACE)).replace("{in}", ci).replace("{out}", co).replace("{g}", String(f.g));
   if (p.name === "Trip.com" && TRIP_ALLIANCE_ID) u += `&Allianceid=${encodeURIComponent(TRIP_ALLIANCE_ID)}&SID=${encodeURIComponent(TRIP_SID)}`;
   return u;
 }
@@ -120,10 +125,10 @@ export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
 // Live map of real partner stays (Stay22 embed). Null when no Stay22 ID is set.
 export function stay22MapUrl(f: Filters, w: Win | null) {
   if (!STAY22_AID) return null;
-  const ci = w?.in || f.in, co = w?.out || f.out, t = f.q.trim() ? townAt(f.q) : null;
+  const ci = w?.in || f.in, co = w?.out || f.out, t = townAt(f.q.trim() || DEFAULT_PLACE);
   const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en", listviewexpand: "true" });
   if (t) { u.set("lat", String(t.lat)); u.set("lng", String(t.lng)); u.set("zoom", "12"); }
-  else { u.set("address", placeFor(f.q)); u.set("zoom", f.q.trim() ? "12" : "7"); }
+  else { u.set("address", placeFor(f.q)); u.set("zoom", "12"); }
   if (ci && co && nights(ci, co) && future(ci)) { u.set("checkin", ci); u.set("checkout", co); }
   if (f.max) u.set("max", f.max);
   return `https://www.stay22.com/embed/gm?${u}`;
