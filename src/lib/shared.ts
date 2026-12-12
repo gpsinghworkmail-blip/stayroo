@@ -81,19 +81,52 @@ export function windows(f: Filters): Win[] | null {
   return out;
 }
 
-export const PARTNERS = [
-  // Paste your affiliate ID into `id` once each program approves you. Check each link format against the program's docs.
-  { name: "Booking.com", id: "", url: "https://www.booking.com/searchresults.html?ss={q}&checkin={in}&checkout={out}&group_adults={g}&aid={id}" },
-  { name: "Agoda", id: "", url: "https://www.agoda.com/search?textToSearch={q}&checkIn={in}&checkOut={out}&adults={g}&rooms=1&cid={id}" },
-  { name: "Trip.com", id: "", url: "https://au.trip.com/hotels/list?keyword={q}&checkin={in}&checkout={out}&adult={g}&Allianceid={id}" },
-  { name: "Expedia", id: "", url: "https://www.expedia.com.au/Hotel-Search?destination={q}&startDate={in}&endDate={out}&adults={g}&affcid={id}" },
+// Partner stays. Stayroo earns a commission when a guest books on a partner site through these.
+// STAY22_AID: Stayroo's Stay22 affiliate ID ("stayroo", account at hub.stay22.com). One ID covers the live map of real
+// hotels and holiday homes (Booking.com, Expedia, Vrbo, Hotels.com) and the Booking.com, Agoda,
+// Expedia and Vrbo links below. It can also be set in Vercel as NEXT_PUBLIC_STAY22_AID.
+export const STAY22_AID = process.env.NEXT_PUBLIC_STAY22_AID || "stayroo";
+// Trip.com isn't covered by Stay22: paste your Trip.com affiliate Allianceid and SID once approved.
+export const TRIP_ALLIANCE_ID = process.env.NEXT_PUBLIC_TRIP_ALLIANCE_ID || "";
+export const TRIP_SID = process.env.NEXT_PUBLIC_TRIP_SID || "";
+
+type Partner = { name: string; stay22?: string; url: string; tracked: () => boolean };
+export const PARTNERS: Partner[] = [
+  { name: "Booking.com", stay22: "booking", url: "https://www.booking.com/searchresults.html?ss={q}&checkin={in}&checkout={out}&group_adults={g}", tracked: () => !!STAY22_AID },
+  { name: "Agoda", stay22: "agoda", url: "https://www.agoda.com/search?textToSearch={q}&checkIn={in}&checkOut={out}&adults={g}&rooms=1", tracked: () => !!STAY22_AID },
+  { name: "Trip.com", url: "https://au.trip.com/hotels/list?keyword={q}&checkin={in}&checkout={out}&adult={g}", tracked: () => !!TRIP_ALLIANCE_ID },
+  { name: "Expedia", stay22: "expedia", url: "https://www.expedia.com.au/Hotel-Search?destination={q}&startDate={in}&endDate={out}&adults={g}", tracked: () => !!STAY22_AID },
+  { name: "Vrbo", stay22: "vrbo", url: "https://www.vrbo.com/en-au/search?destination={q}&startDate={in}&endDate={out}&adults={g}", tracked: () => !!STAY22_AID },
 ];
-export function partnerUrl(p: (typeof PARTNERS)[number], f: Filters, w: Win | null) {
+export const anyTracked = () => PARTNERS.some((p) => p.tracked());
+
+const placeFor = (q: string) => (q.trim() ? q.trim() + ", Australia" : "New South Wales, Australia");
+const future = (s: string) => !!s && dnum(s)! >= dnum(today())!;
+
+export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
+  const ci = w?.in || f.in, co = w?.out || f.out, dated = !!(ci && co && nights(ci, co) && future(ci));
+  if (p.stay22 && STAY22_AID) {
+    const u = new URLSearchParams({ aid: STAY22_AID, address: placeFor(f.q), adults: String(f.g), campaign: "search_" + p.stay22, currency: "AUD" });
+    if (dated) { u.set("checkin", ci); u.set("checkout", co); }
+    return `https://www.stay22.com/allez/${p.stay22}?${u}`;
+  }
   let u = p.url;
-  if (!p.id) u = u.replace(/[?&][A-Za-z]+=\{id\}/, "");
-  const ci = w?.in || f.in, co = w?.out || f.out;
-  if (!ci || !co) u = u.replace(/[?&][A-Za-z]+=\{in\}/, "").replace(/[?&][A-Za-z]+=\{out\}/, "");
-  return u.replace("{q}", encodeURIComponent(f.q || "New South Wales")).replace("{in}", ci).replace("{out}", co).replace("{g}", String(f.g)).replace("{id}", encodeURIComponent(p.id));
+  if (!dated) u = u.replace(/[?&][A-Za-z]+=\{in\}/, "").replace(/[?&][A-Za-z]+=\{out\}/, "");
+  u = u.replace("{q}", encodeURIComponent(f.q || "New South Wales")).replace("{in}", ci).replace("{out}", co).replace("{g}", String(f.g));
+  if (p.name === "Trip.com" && TRIP_ALLIANCE_ID) u += `&Allianceid=${encodeURIComponent(TRIP_ALLIANCE_ID)}&SID=${encodeURIComponent(TRIP_SID)}`;
+  return u;
+}
+
+// Live map of real partner stays (Stay22 embed). Null when no Stay22 ID is set.
+export function stay22MapUrl(f: Filters, w: Win | null) {
+  if (!STAY22_AID) return null;
+  const ci = w?.in || f.in, co = w?.out || f.out, t = f.q.trim() ? townAt(f.q) : null;
+  const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en" });
+  if (t) { u.set("lat", String(t.lat)); u.set("lng", String(t.lng)); u.set("zoom", "12"); }
+  else { u.set("address", placeFor(f.q)); u.set("zoom", f.q.trim() ? "12" : "7"); }
+  if (ci && co && nights(ci, co) && future(ci)) { u.set("checkin", ci); u.set("checkout", co); }
+  if (f.max) u.set("max", f.max);
+  return `https://www.stay22.com/embed/gm?${u}`;
 }
 
 export const TOWNS: [string, number, number][] = [["Sydney",-33.87,151.21],["Newcastle",-32.93,151.78],["Wollongong",-34.42,150.89],["Gosford",-33.43,151.34],["Katoomba",-33.71,150.31],["Blackheath",-33.63,150.28],["Dubbo",-32.25,148.6],["Orange",-33.28,149.1],["Bathurst",-33.42,149.58],["Mudgee",-32.6,149.59],["Tamworth",-31.09,150.93],["Armidale",-30.51,151.67],["Port Macquarie",-31.43,152.91],["Coffs Harbour",-30.3,153.11],["Byron Bay",-28.64,153.61],["Ballina",-28.87,153.56],["Lismore",-28.81,153.28],["Tweed Heads",-28.18,153.54],["Wagga Wagga",-35.11,147.37],["Albury",-36.08,146.92],["Griffith",-34.29,146.05],["Broken Hill",-31.95,141.47],["Goulburn",-34.75,149.72],["Queanbeyan",-35.35,149.23],["Kiama",-34.67,150.85],["Nowra",-34.88,150.6],["Batemans Bay",-35.71,150.18],["Merimbula",-36.89,149.91],["Jindabyne",-36.42,148.62],["Cooma",-36.24,149.12],["Parkes",-33.14,148.17],["Forbes",-33.38,148.01],["Cowra",-33.83,148.69],["Young",-34.31,148.3],["Moree",-29.47,149.85],["Narrabri",-30.32,149.78],["Gunnedah",-30.98,150.25],["Inverell",-29.78,151.11],["Glen Innes",-29.74,151.74],["Grafton",-29.69,152.93],["Taree",-31.9,152.46],["Forster",-32.18,152.51],["Nelson Bay",-32.72,152.14],["Cessnock",-32.83,151.36],["Maitland",-32.73,151.55],["Singleton",-32.57,151.17],["Muswellbrook",-32.27,150.89],["Scone",-32.05,150.87],["Lithgow",-33.48,150.16],["Bowral",-34.48,150.42],["Cobar",-31.5,145.83],["Bourke",-30.09,145.94],["Deniliquin",-35.53,144.96],["Leeton",-34.55,146.4],["Tumut",-35.3,148.22],["Yass",-34.84,148.91],["Canberra",-35.28,149.13],["Melbourne",-37.81,144.96],["Brisbane",-27.47,153.03],["Gold Coast",-28.02,153.4],["Adelaide",-34.93,138.6],["Perth",-31.95,115.86],["Hobart",-42.88,147.33],["Darwin",-12.46,130.84],["Cairns",-16.92,145.77]];

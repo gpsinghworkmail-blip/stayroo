@@ -136,3 +136,6 @@ footer{background:var(--tl);color:#cfe6e2;padding:26px 0;font-size:14px}
 footer .w{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
 footer b{color:#fff;font-family:var(--font-outfit),sans-serif}
 footer a{color:#cfe6e2}
+.pmap{position:relative;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--band)}
+.pmap iframe{display:block;width:100%;height:clamp(420px,70vh,620px);border:0}
+.ptag{display:block;background:var(--sf);color:#241a00;font:600 13px var(--font-inter),sans-serif;padding:6px 12px}
