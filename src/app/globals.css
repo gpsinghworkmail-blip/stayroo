@@ -139,3 +139,8 @@ footer a{color:#cfe6e2}
 .pmap{position:relative;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--band)}
 .pmap iframe{display:block;width:100%;height:clamp(420px,70vh,620px);border:0}
 .ptag{display:block;background:var(--sf);color:#241a00;font:600 13px var(--font-inter),sans-serif;padding:6px 12px}
+.rh{font-size:clamp(22px,3vw,28px);margin:22px 0 4px}
+.partners.lead{border-top:0;padding-top:0}
+.pnote{color:var(--soft);font-size:14px;margin:0 0 14px}
+.ph3{font-size:16px;margin:22px 0 10px}
+.pmap iframe{height:clamp(520px,78vh,760px)}

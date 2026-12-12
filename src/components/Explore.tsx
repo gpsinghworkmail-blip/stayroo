@@ -58,6 +58,7 @@ export function Explore() {
 
   const pins: Pin[] = useMemo(() => L.map((l) => { const p = posOf(l); return p ? { id: l.id, ...p, label: money(l.price), aria: `${l.title}, ${money(l.price)} a night`, on: pinOn === l.id } : null; }).filter(Boolean) as Pin[], [L, pinOn]);
   const picked = L.find((l) => l.id === pinOn);
+  const own = loaded && L.length > 0;
   const firstWin = W && W.length ? W[0] : null, place = f.q || "New South Wales", anyAff = anyTracked();
   const mW = windows(mf), mapSrc = stay22MapUrl(mf, mW && mW.length ? mW[0] : null);
 
@@ -90,63 +91,65 @@ export function Explore() {
       </div></header>
 
       <div className="w">
-        <div className="filters">
-          <button className="chip" aria-pressed={!f.type} onClick={() => set({ type: "" })}>All stays</button>
-          {TYPES.map((t) => <button key={t} className="chip" aria-pressed={f.type === t} onClick={() => set({ type: t })}>{t}</button>)}
-          <span className="sp" />
-          <select aria-label="Maximum price per night" value={f.max} onChange={(e) => set({ max: e.target.value })}>
-            <option value="">Any price</option>{[100, 150, 200, 300, 500].map((p) => <option key={p} value={p}>Up to ${p}/night</option>)}
-          </select>
-          <select aria-label="Sort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
-            <option value="new">Newest</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option>
-          </select>
-          <div className="seg" role="group" aria-label="View">
-            <button type="button" className="chip" aria-pressed={!mapView} onClick={() => setMapView(false)}>List</button>
-            <button type="button" className="chip" aria-pressed={mapView} onClick={() => setMapView(true)}>Map</button>
-          </div>
-        </div>
-        <div className="count" role="status">{err || countText}</div>
-
-        {mapView ? (
-          <div className="mapw">
-            <Map pins={pins} onPick={setPinOn} fitKey={L.map((l) => l.id).join()} />
-            <p className="note">Pins show the price per night. Tap a pin to see the stay.</p>
-            <div className="mpick">
-              {picked && <ListingCard l={picked} w={win[picked.id]} showFree={flex} />}
-              {L.length - pins.length > 0 && <p className="note">{plural(L.length - pins.length, "stay")} {L.length - pins.length === 1 ? "has" : "have"} no map location yet.</p>}
+        {all.length > 0 && (
+          <div className="filters">
+            <button className="chip" aria-pressed={!f.type} onClick={() => set({ type: "" })}>All stays</button>
+            {TYPES.map((t) => <button key={t} className="chip" aria-pressed={f.type === t} onClick={() => set({ type: t })}>{t}</button>)}
+            <span className="sp" />
+            <select aria-label="Maximum price per night" value={f.max} onChange={(e) => set({ max: e.target.value })}>
+              <option value="">Any price</option>{[100, 150, 200, 300, 500].map((p) => <option key={p} value={p}>Up to ${p}/night</option>)}
+            </select>
+            <select aria-label="Sort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
+              <option value="new">Newest</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option>
+            </select>
+            <div className="seg" role="group" aria-label="View">
+              <button type="button" className="chip" aria-pressed={!mapView} onClick={() => setMapView(false)}>List</button>
+              <button type="button" className="chip" aria-pressed={mapView} onClick={() => setMapView(true)}>Map</button>
             </div>
-          </div>
-        ) : (
-          <div className="grid">
-            {L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}
-            {loaded && !L.length && (
-              <div className="empty">
-                <p>{all.length ? "No stays match those filters. Try fewer filters, flexible dates, or the partner stays below." : "No Stayroo hosts here yet. See partner hotels and holiday homes below, or be the first host."}</p>
-                <Link className="btn" href="/host">List your place</Link>
-              </div>
-            )}
           </div>
         )}
 
-        <section className="partners" id="partner-stays">
-          <h2>More stays in {place}</h2>
-          <p>Hotels, motels and holiday homes from our booking partners. <b>These are booked and paid for on the partner&apos;s website, not on Stayroo</b>, and the partner&apos;s prices, rules and support apply.{anyAff && " Stayroo may earn a commission when you book through these, at no extra cost to you."}</p>
-          {mapSrc && (
-            <div className="pmap">
-              <span className="ptag">Partner listings · book on partner site</span>
-              <iframe key={mapSrc} src={mapSrc} title={`Partner hotels and holiday homes in ${place}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+        {(!loaded || err) && <div className="count" role="status">{err || "Loading stays..."}</div>}
+
+        {own && <>
+          <h2 className="rh">Stayroo stays in {place}</h2>
+          <div className="count" role="status">{countText}</div>
+          {mapView ? (
+            <div className="mapw">
+              <Map pins={pins} onPick={setPinOn} fitKey={L.map((l) => l.id).join()} />
+              <p className="note">Pins show the price per night. Tap a pin to see the stay.</p>
+              <div className="mpick">
+                {picked && <ListingCard l={picked} w={win[picked.id]} showFree={flex} />}
+                {L.length - pins.length > 0 && <p className="note">{plural(L.length - pins.length, "stay")} {L.length - pins.length === 1 ? "has" : "have"} no map location yet.</p>}
+              </div>
             </div>
+          ) : (
+            <div className="grid">{L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}</div>
           )}
-          <div className="pgrid">
-            {PARTNERS.map((p) => (
-              <a key={p.name} className="pc" href={partnerUrl(p, f, firstWin)} target="_blank" rel="noopener sponsored">
-                <span className="pn">{p.name}</span>
-                <span>Search stays in {place}{firstWin ? ` · ${fmtD(firstWin.in)} to ${fmtD(firstWin.out)}` : ""}</span>
-                <span className="go">Book on {p.name} ↗</span>
-              </a>
-            ))}
-          </div>
-        </section>
+        </>}
+
+        {loaded && (
+          <section className={own ? "partners" : "partners lead"} id="partner-stays">
+            <h2 className={own ? "" : "rh"}>{own ? "More stays" : "Stays"} in {place}</h2>
+            <p className="pnote">Hotels, motels and holiday homes from our booking partners. <b>You book and pay on the partner&apos;s website</b>, and their prices, rules and support apply.{anyAff && " Stayroo may earn a commission, at no extra cost to you."}</p>
+            {mapSrc && (
+              <div className="pmap">
+                <span className="ptag">Partner listings · book on partner site</span>
+                <iframe key={mapSrc} src={mapSrc} title={`Partner hotels and holiday homes in ${place}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+              </div>
+            )}
+            <h3 className="ph3">Compare prices on</h3>
+            <div className="pgrid">
+              {PARTNERS.map((p) => (
+                <a key={p.name} className="pc" href={partnerUrl(p, f, firstWin)} target="_blank" rel="noopener sponsored">
+                  <span className="pn">{p.name}</span>
+                  <span>Stays in {place}{firstWin ? ` · ${fmtD(firstWin.in)} to ${fmtD(firstWin.out)}` : ""}</span>
+                  <span className="go">Book on {p.name} ↗</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <div className="why"><div className="w g">

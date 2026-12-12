@@ -121,7 +121,7 @@ export function partnerUrl(p: Partner, f: Filters, w: Win | null) {
 export function stay22MapUrl(f: Filters, w: Win | null) {
   if (!STAY22_AID) return null;
   const ci = w?.in || f.in, co = w?.out || f.out, t = f.q.trim() ? townAt(f.q) : null;
-  const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en" });
+  const u = new URLSearchParams({ aid: STAY22_AID, adults: String(f.g), campaign: "search_map", currency: "AUD", maincolor: "0d4f4a", ljs: "en", listviewexpand: "true" });
   if (t) { u.set("lat", String(t.lat)); u.set("lng", String(t.lng)); u.set("zoom", "12"); }
   else { u.set("address", placeFor(f.q)); u.set("zoom", f.q.trim() ? "12" : "7"); }
   if (ci && co && nights(ci, co) && future(ci)) { u.set("checkin", ci); u.set("checkout", co); }
