@@ -82,10 +82,10 @@ export function windows(f: Filters): Win[] | null {
 }
 
 // Partner stays. Stayroo earns a commission when a guest books on a partner site through these.
-// STAY22_AID: your Stay22 affiliate ID (free at hub.stay22.com). One ID covers the live map of real
+// STAY22_AID: Stayroo's Stay22 affiliate ID ("stayroo", account at hub.stay22.com). One ID covers the live map of real
 // hotels and holiday homes (Booking.com, Expedia, Vrbo, Hotels.com) and the Booking.com, Agoda,
 // Expedia and Vrbo links below. It can also be set in Vercel as NEXT_PUBLIC_STAY22_AID.
-export const STAY22_AID = process.env.NEXT_PUBLIC_STAY22_AID || "";
+export const STAY22_AID = process.env.NEXT_PUBLIC_STAY22_AID || "stayroo";
 // Trip.com isn't covered by Stay22: paste your Trip.com affiliate Allianceid and SID once approved.
 export const TRIP_ALLIANCE_ID = process.env.NEXT_PUBLIC_TRIP_ALLIANCE_ID || "";
 export const TRIP_SID = process.env.NEXT_PUBLIC_TRIP_SID || "";
