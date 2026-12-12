@@ -1,9 +1,10 @@
+import { CONTACT_EMAIL } from "@/lib/shared";
 export const metadata = { title: "Terms" };
 export default function Terms() {
   return (
     <section className="v"><div className="w prose">
       <h1>Terms of use</h1>
-      <p className="note">Draft. Have these checked by a lawyer before taking payments.</p>
+      <p className="note">Last updated 12 December 2026</p>
       <h2>What Stayroo is</h2>
       <p>Stayroo is a marketplace that connects people who have a place to stay (hosts) with people looking for one (guests). Stayroo is not a party to the stay itself. Each stay is an agreement between the host and the guest.</p>
       <h2>Hosts</h2>
@@ -17,7 +18,7 @@ export default function Terms() {
       <h2>Liability</h2>
       <p>To the extent the law allows, Stayroo is not liable for the condition of a listing, the conduct of hosts or guests, or losses arising from a stay. Nothing in these terms excludes rights you have under the Australian Consumer Law.</p>
       <h2>Contact</h2>
-      <p>Questions about these terms: contact the Stayroo team at the email shown on this site.</p>
+      <p>Questions about these terms: email <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.</p>
     </div></section>
   );
 }
