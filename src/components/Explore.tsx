@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase/client";
 import { ListingCard } from "./ListingCard";
 import { Map, type Pin } from "./Map";
 import {
-  FIRST_CREDIT, FOUNDING_CLOSE, PARTNERS, REF_CREDIT, TYPES, addDays, dnum, fmtD, fmtTs, isFree, money, nights, num,
+  FIRST_CREDIT, FOUNDING_CLOSE, PARTNERS, anyTracked, stay22MapUrl, REF_CREDIT, TYPES, addDays, dnum, fmtD, fmtTs, isFree, money, nights, num,
   partnerUrl, plural, posOf, today, windows, type Booked, type Filters, type Listing, type Win,
 } from "@/lib/shared";
 
@@ -20,6 +20,9 @@ export function Explore() {
   const [mapView, setMapView] = useState(false);
   const [pinOn, setPinOn] = useState("");
   const set = (p: Partial<Filters>) => setF((o) => ({ ...o, ...p }));
+  // The partner map reloads on change, so wait until typing stops.
+  const [mf, setMf] = useState(f);
+  useEffect(() => { const t = setTimeout(() => setMf(f), 700); return () => clearTimeout(t); }, [f]);
 
   useEffect(() => {
     const sb = supabase();
@@ -55,7 +58,8 @@ export function Explore() {
 
   const pins: Pin[] = useMemo(() => L.map((l) => { const p = posOf(l); return p ? { id: l.id, ...p, label: money(l.price), aria: `${l.title}, ${money(l.price)} a night`, on: pinOn === l.id } : null; }).filter(Boolean) as Pin[], [L, pinOn]);
   const picked = L.find((l) => l.id === pinOn);
-  const firstWin = W && W.length ? W[0] : null, place = f.q || "New South Wales", anyAff = PARTNERS.some((p) => p.id);
+  const firstWin = W && W.length ? W[0] : null, place = f.q || "New South Wales", anyAff = anyTracked();
+  const mW = windows(mf), mapSrc = stay22MapUrl(mf, mW && mW.length ? mW[0] : null);
 
   return (
     <>
@@ -117,22 +121,28 @@ export function Explore() {
             {L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}
             {loaded && !L.length && (
               <div className="empty">
-                <p>{all.length ? "No stays match those filters. Try fewer filters, flexible dates, or the partner sites below." : "No places listed yet. Be the first host."}</p>
+                <p>{all.length ? "No stays match those filters. Try fewer filters, flexible dates, or the partner stays below." : "No places listed yet. Be the first host."}</p>
                 <Link className="btn" href="/host">List your place</Link>
               </div>
             )}
           </div>
         )}
 
-        <section className="partners">
-          <h2>Partner stays</h2>
-          <p>Compare hotels, motels and resorts in {place} on partner sites. These open the partner&apos;s own website, and you book and pay there, not on Stayroo.{anyAff && " Stayroo may earn a commission when you book through these links."}</p>
+        <section className="partners" id="partner-stays">
+          <h2>More stays in {place}</h2>
+          <p>Hotels, motels and holiday homes from our booking partners. <b>These are booked and paid for on the partner&apos;s website, not on Stayroo</b>, and the partner&apos;s prices, rules and support apply.{anyAff && " Stayroo may earn a commission when you book through these, at no extra cost to you."}</p>
+          {mapSrc && (
+            <div className="pmap">
+              <span className="ptag">Partner listings · book on partner site</span>
+              <iframe key={mapSrc} src={mapSrc} title={`Partner hotels and holiday homes in ${place}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+            </div>
+          )}
           <div className="pgrid">
             {PARTNERS.map((p) => (
               <a key={p.name} className="pc" href={partnerUrl(p, f, firstWin)} target="_blank" rel="noopener sponsored">
                 <span className="pn">{p.name}</span>
                 <span>Search stays in {place}{firstWin ? ` · ${fmtD(firstWin.in)} to ${fmtD(firstWin.out)}` : ""}</span>
-                <span className="go">Open partner site ↗</span>
+                <span className="go">Book on {p.name} ↗</span>
               </a>
             ))}
           </div>
