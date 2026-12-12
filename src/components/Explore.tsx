@@ -121,7 +121,7 @@ export function Explore() {
             {L.map((l) => <ListingCard key={l.id} l={l} w={win[l.id]} showFree={flex} />)}
             {loaded && !L.length && (
               <div className="empty">
-                <p>{all.length ? "No stays match those filters. Try fewer filters, flexible dates, or the partner stays below." : "No places listed yet. Be the first host."}</p>
+                <p>{all.length ? "No stays match those filters. Try fewer filters, flexible dates, or the partner stays below." : "No Stayroo hosts here yet. See partner hotels and holiday homes below, or be the first host."}</p>
                 <Link className="btn" href="/host">List your place</Link>
               </div>
             )}
